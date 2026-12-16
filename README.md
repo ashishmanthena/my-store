@@ -10,6 +10,8 @@ Built during a five-week internship. All products, brands and data are made up.
 | `web/` | React + Vite + TypeScript: the store and the chat | 5173 |
 | `api-node/` | Node + Express in TypeScript: products and the streaming chat | 8001 |
 | `api-node/data/catalogue.json` | The invented catalogue | |
+| `api-node/src/prompt.ts` | The shop assistant's system prompt, built on the server | |
+| `tests/questions.md` | 5 test questions, run after every prompt change | |
 
 ## Run it
 
@@ -46,3 +48,4 @@ data: {"type":"done"}
 ## Log
 
 - **Week 2, Mon 14 Dec:** streaming chat with Stop, conversation history, and tokens and cost under each answer.
+- **Week 2, Tue (done Wed 16 Dec):** products API, product grid with category and skin-type filters, detail view, chat as a side panel (full screen on phones), system prompt with the catalogue, 5 test questions.

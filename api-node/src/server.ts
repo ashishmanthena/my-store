@@ -2,6 +2,8 @@ import express from "express";
 import type { Request, Response } from "express";
 import cors from "cors";
 import OpenAI from "openai";
+import { PRODUCTS, findProduct } from "./catalogue.ts";
+import { SHOP_PROMPT } from "./prompt.ts";
 
 // ---------- settings, read from .env at run time ----------
 const PORT = Number(process.env.PORT ?? 8001);
@@ -54,6 +56,19 @@ app.get("/models", (_req: Request, res: Response) => {
   res.json({ models: MODELS });
 });
 
+app.get("/products", (_req: Request, res: Response) => {
+  res.json({ products: PRODUCTS });
+});
+
+app.get("/products/:id", (req: Request, res: Response) => {
+  const product = findProduct(String(req.params.id));
+  if (!product) {
+    res.status(404).json({ error: "No product with that id." });
+    return;
+  }
+  res.json({ product });
+});
+
 app.post("/chat", async (req: Request, res: Response) => {
   const parsed = readChatBody(req.body);
   if (typeof parsed === "string") {
@@ -80,7 +95,8 @@ app.post("/chat", async (req: Request, res: Response) => {
   try {
     // 3. Ask OpenRouter for a stream.
     const stream = await client.chat.completions.create(
-      { model, stream: true, messages },
+      // The system prompt (rules + catalogue) goes first, added here on the server.
+      { model, stream: true, messages: [{ role: "system", content: SHOP_PROMPT }, ...messages] },
       { signal: abort.signal },
     );
 

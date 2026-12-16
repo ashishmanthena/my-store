@@ -1,19 +1,137 @@
-.layout { display: grid; grid-template-columns: 1fr minmax(320px, 420px); height: 100vh; }
-.store { padding: 2rem; overflow: auto; }
-.muted { color: #6b6860; }
-.chat { display: flex; flex-direction: column; border-left: 1px solid #e4e0d8; background: #fff; min-height: 0; }
-.chat-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .75rem 1rem; border-bottom: 1px solid #e4e0d8; }
-.chat-head h2 { font-size: 1rem; margin: 0; }
-.chat-head select { max-width: 12rem; }
-.messages { flex: 1; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
-.msg { max-width: 90%; padding: .6rem .8rem; border-radius: 12px; }
+/* ---------- layout: the shelf, and the assistant beside it ---------- */
+.layout { display: grid; grid-template-columns: 1fr minmax(320px, 400px); height: 100vh; height: 100dvh; }
+.store { padding: 32px 32px 48px; overflow: auto; }
+.store-head { margin-bottom: 24px; }
+.store-head h1 { margin: 0; font-size: 28px; line-height: 32px; }
+.store-head p { margin: 8px 0 0; color: var(--text-2); max-width: 36rem; }
+.muted { color: var(--muted); }
+.error { color: var(--bad); }
+
+/* The signature: printed-label text, like the small print on a chemist's bottle. */
+.label { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- filters ---------- */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent;
+  background: none; color: var(--text-2); cursor: pointer;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.chip:hover { background: var(--raised); color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.skin { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.skin select {
+  height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-strong);
+  background: var(--card);
+}
+.count { margin: 16px 0 12px; }
+
+/* ---------- the shelf ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  padding: 8px 8px 16px; text-align: left; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  transition: border-color 150ms var(--ease);
+}
+.card:hover { border-color: var(--line-strong); }
+.card:active { transform: scale(0.98); }
+.card > :not(.shelf) { margin-left: 8px; margin-right: 8px; }
+.shelf {
+  position: relative; aspect-ratio: 4 / 3; margin-bottom: 8px;
+  border-radius: 8px; background: var(--raised);
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+}
+/* The drawing stands on the bottom edge of the shelf, whatever the shelf's shape. */
+.pack { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 90%; }
+.brand { margin: 8px 0 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+.card .name { font-weight: 500; }
+.price-row { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.price { font-weight: 500; font-variant-numeric: tabular-nums; }
+.stock { font-family: var(--mono); font-size: 12px; line-height: 16px; }
+.stock.low { color: var(--warn); }
+.stock.out { color: var(--bad); }
+
+/* ---------- detail view ---------- */
+.back {
+  height: 32px; padding: 0 8px; margin: 0 0 16px -8px; border: 0; border-radius: 8px;
+  background: none; color: var(--accent); cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+.back:hover { background: var(--raised); }
+.detail-body { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 32rem); gap: 32px; align-items: start; }
+.shelf.large { aspect-ratio: 1; border-radius: 16px; }
+.pack.large { height: 84%; }
+.detail h2 { margin: 4px 0 0; font-size: 28px; line-height: 32px; }
+.detail .price-row { margin: 12px 0 16px; }
+.detail .price { font-size: 20px; }
+.detail p { margin: 0; color: var(--text-2); }
+/* The detail facts, set as a printed label. */
+.facts { margin: 24px 0 0; border-top: 1px solid var(--line-strong); }
+.facts div { display: grid; grid-template-columns: 128px 1fr; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font-family: var(--mono); font-size: 12px; line-height: 22px; color: var(--muted); }
+.facts dd { margin: 0; }
+
+/* ---------- assistant panel ---------- */
+.chat { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-left: 1px solid var(--line); }
+.chat-head { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.chat-head h2 { margin: 0 auto 0 0; font-size: 15px; }
+.model { display: flex; align-items: center; min-width: 0; }
+.model select {
+  max-width: 180px; height: 28px; padding: 0 4px; border: 0; border-radius: 6px;
+  background: none; font-family: var(--mono); font-size: 12px; color: var(--muted);
+  text-overflow: ellipsis; cursor: pointer;
+}
+.model select:hover { background: var(--raised); }
+.close {
+  display: none; width: 32px; height: 32px; border: 0; border-radius: 8px;
+  background: none; color: var(--text-2); cursor: pointer;
+}
+.close:hover { background: var(--raised); }
+.messages { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.empty { margin: 0; color: var(--muted); }
+.msg { max-width: 88%; padding: 8px 12px; border-radius: 12px; }
 .msg p { margin: 0; white-space: pre-wrap; }
-.msg.user { align-self: flex-end; background: #2f5d4a; color: #fff; }
-.msg.assistant { align-self: flex-start; background: #f2efe8; }
-.meta { font-size: .78rem; color: #6b6860; margin-top: .35rem !important; }
-.meta.error { color: #a3361f; }
-.composer { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid #e4e0d8; }
-.composer input { flex: 1; padding: .55rem .7rem; border: 1px solid #d6d1c6; border-radius: 8px; }
-.composer button { padding: .55rem 1rem; border: 0; border-radius: 8px; background: #1d1d1b; color: #fff; cursor: pointer; }
-.composer button:disabled { opacity: .4; cursor: default; }
-@media (max-width: 700px) { .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .chat { border-left: 0; border-top: 1px solid #e4e0d8; } }
+.msg strong { font-weight: 500; }
+.msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
+.msg.assistant { align-self: flex-start; background: var(--raised); }
+.msg .label { margin-top: 4px; }
+.msg .label.error { color: var(--bad); }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.composer input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card);
+}
+.composer button {
+  height: 40px; padding: 0 16px; border: 0; border-radius: 8px;
+  background: var(--accent); color: #fff; font-weight: 500; cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+.composer button:hover:not(:disabled) { background: var(--accent-hover); }
+.composer button:active:not(:disabled) { transform: scale(0.97); }
+.composer button:disabled { opacity: 0.4; cursor: default; }
+.composer button.stop { background: var(--text); }
+.launcher { display: none; }
+
+/* ---------- phones: two products per row, assistant opens full screen ---------- */
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .store { padding: 24px 16px 96px; }
+  .store-head h1 { font-size: 24px; line-height: 28px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .card { padding: 4px 4px 12px; border-radius: 12px; }
+  .card > :not(.shelf) { margin-left: 8px; margin-right: 8px; }
+  .detail-body { grid-template-columns: 1fr; gap: 24px; }
+  .shelf.large { max-width: 320px; }
+  .chat { display: none; position: fixed; inset: 0; z-index: 10; border-left: 0; }
+  .chat-open .chat { display: flex; }
+  .close { display: grid; place-items: center; }
+  .launcher {
+    display: block; position: fixed; right: 16px; bottom: 16px; z-index: 5;
+    height: 48px; padding: 0 20px; border: 0; border-radius: 12px;
+    background: var(--accent); color: #fff; font-weight: 500; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(31, 27, 22, 0.16);
+  }
+  .chat-open .launcher { display: none; }
+}

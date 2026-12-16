@@ -1,10 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { API_URL, streamChat } from "../lib/streamChat.ts";
 import type { ChatMessage, Usage } from "../lib/streamChat.ts";
 
 // What the screen shows: a message, plus what we learned about it.
 type UiMessage = ChatMessage & { usage?: Usage; error?: string; stopped?: boolean };
+
+// Models write **bold** in markdown. Show it as bold, without using innerHTML.
+// While an answer streams, a lone "**" waits for its partner, so hide it until it arrives.
+function withBold(text: string): ReactNode[] {
+  let t = text;
+  if ((t.match(/\*\*/g) ?? []).length % 2 === 1) {
+    const last = t.lastIndexOf("**");
+    t = t.slice(0, last) + t.slice(last + 2);
+  }
+  return t.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={i}>{part.slice(2, -2)}</strong>
+    ) : (
+      part
+    ),
+  );
+}
+
+const tokens = (n: number) => n.toLocaleString("en-IN");
 
 function friendlyError(status: number | null, fallback: string): string {
   if (status === 402) return "Out of credit, or the key hit its spending limit.";
@@ -12,7 +31,9 @@ function friendlyError(status: number | null, fallback: string): string {
   return fallback;
 }
 
-export function Chat() {
+type Props = { onClose: () => void };
+
+export function Chat({ onClose }: Props) {
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -83,26 +104,31 @@ export function Chat() {
     <section className="chat" aria-label="Shop assistant">
       <header className="chat-head">
         <h2>Shop assistant</h2>
-        <label>
-          Model{" "}
-          <select value={model} onChange={(e) => setModel(e.target.value)} disabled={busy}>
+        <label className="model">
+          <span className="visually-hidden">Model</span>
+          <select value={model} onChange={(e) => setModel(e.target.value)} disabled={busy} title={model}>
             {models.map((m) => (
               <option key={m} value={m}>{m}</option>
             ))}
           </select>
         </label>
+        <button type="button" className="close" onClick={onClose} aria-label="Close chat">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
       </header>
 
       <div className="messages" aria-live="polite">
-        {messages.length === 0 && <p className="muted">Ask about skincare, hair or anything in the store.</p>}
+        {messages.length === 0 && <p className="empty">Try “something for oily skin under ₹700”</p>}
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
-            <p>{m.content || (busy && i === messages.length - 1 ? "…" : "")}</p>
-            {m.stopped && <p className="meta">Stopped.</p>}
-            {m.error && <p className="meta error">{m.error}</p>}
+            <p>{m.content ? withBold(m.content) : busy && i === messages.length - 1 ? "…" : ""}</p>
+            {m.stopped && <p className="label">Stopped</p>}
+            {m.error && <p className="label error">{m.error}</p>}
             {m.usage && (
-              <p className="meta">
-                {m.usage.prompt_tokens} in · {m.usage.completion_tokens} out ·{" "}
+              <p className="label">
+                {tokens(m.usage.prompt_tokens)} in · {tokens(m.usage.completion_tokens)} out ·{" "}
                 {m.usage.cost === null ? "cost unknown" : `$${m.usage.cost.toFixed(6)}`}
               </p>
             )}
@@ -115,12 +141,12 @@ export function Chat() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type a question"
+          placeholder="Ask about a product"
           maxLength={4000}
           aria-label="Your question"
         />
         {busy ? (
-          <button type="button" onClick={stop}>Stop</button>
+          <button type="button" className="stop" onClick={stop}>Stop</button>
         ) : (
           <button type="submit" disabled={!input.trim() || !model}>Send</button>
         )}
