@@ -55,9 +55,9 @@ const SHAPES: Record<Form, Shape> = {
   },
 };
 
-type Props = { product: Product; size?: "card" | "large" };
+type Props = { product: Product };
 
-export function Pack({ product, size = "card" }: Props) {
+export function Pack({ product }: Props) {
   const id = useId();
   const tone = toneFor(product.brand);
   const shape = SHAPES[product.form ?? "bottle"];
@@ -65,7 +65,7 @@ export function Pack({ product, size = "card" }: Props) {
 
   return (
     <svg
-      className={size === "large" ? "pack large" : "pack"}
+      className="pack"
       viewBox="0 0 120 160"
       preserveAspectRatio="xMidYMax meet"
       role="img"

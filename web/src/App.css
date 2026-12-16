@@ -62,7 +62,7 @@
 .back:hover { background: var(--raised); }
 .detail-body { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 32rem); gap: 32px; align-items: start; }
 .shelf.large { aspect-ratio: 1; border-radius: 16px; }
-.pack.large { height: 84%; }
+.shelf.large .pack { height: 84%; }
 .detail h2 { margin: 4px 0 0; font-size: 28px; line-height: 32px; }
 .detail .price-row { margin: 12px 0 16px; }
 .detail .price { font-size: 20px; }
@@ -76,7 +76,15 @@
 /* ---------- assistant panel ---------- */
 .chat { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-left: 1px solid var(--line); }
 .chat-head { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); }
-.chat-head h2 { margin: 0 auto 0 0; font-size: 15px; }
+/* Shop / Triage switch: a small segmented control. */
+.modes { display: flex; gap: 2px; margin-right: auto; padding: 2px; border-radius: 8px; background: var(--raised); }
+.modes button {
+  height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: none;
+  color: var(--text-2); font-size: 13px; cursor: pointer;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.modes button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(31, 27, 22, 0.08); }
+.modes button:disabled { cursor: default; }
 .model { display: flex; align-items: center; min-width: 0; }
 .model select {
   max-width: 180px; height: 28px; padding: 0 4px; border: 0; border-radius: 6px;
@@ -98,10 +106,10 @@
 .msg.assistant { align-self: flex-start; background: var(--raised); }
 .msg .label { margin-top: 4px; }
 .msg .label.error { color: var(--bad); }
-.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
-.composer input {
-  flex: 1; min-width: 0; height: 40px; padding: 0 12px;
-  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card);
+.composer { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.composer textarea {
+  flex: 1; min-width: 0; min-height: 40px; max-height: 200px; padding: 8px 12px; resize: none;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); line-height: 22px;
 }
 .composer button {
   height: 40px; padding: 0 16px; border: 0; border-radius: 8px;
@@ -121,7 +129,6 @@
   .store-head h1 { font-size: 24px; line-height: 28px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .card { padding: 4px 4px 12px; border-radius: 12px; }
-  .card > :not(.shelf) { margin-left: 8px; margin-right: 8px; }
   .detail-body { grid-template-columns: 1fr; gap: 24px; }
   .shelf.large { max-width: 320px; }
   .chat { display: none; position: fixed; inset: 0; z-index: 10; border-left: 0; }

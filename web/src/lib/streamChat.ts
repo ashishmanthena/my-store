@@ -6,14 +6,17 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export type Usage = { prompt_tokens: number; completion_tokens: number; cost: number | null };
 
+export type Mode = "shop" | "triage";
+
 export type ChatEvent =
   | { type: "text"; text: string }
   | { type: "usage"; usage: Usage }
+  | { type: "trimmed"; dropped: number }
   | { type: "error"; status: number | null; message: string }
   | { type: "done" };
 
 export async function streamChat(
-  body: { model: string; messages: ChatMessage[] },
+  body: { model: string; mode: Mode; messages: ChatMessage[] },
   signal: AbortSignal,
   onEvent: (event: ChatEvent) => void,
 ): Promise<void> {

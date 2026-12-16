@@ -11,7 +11,7 @@ export function ProductDetail({ product, onBack }: Props) {
       <button type="button" className="back" onClick={onBack}>← All products</button>
       <div className="detail-body">
         <div className="shelf large">
-          <Pack product={product} size="large" />
+          <Pack product={product} />
         </div>
         <div>
           <p className="brand">{product.brand} · {product.category}</p>

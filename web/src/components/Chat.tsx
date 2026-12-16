@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { API_URL, streamChat } from "../lib/streamChat.ts";
-import type { ChatMessage, Usage } from "../lib/streamChat.ts";
+import type { ChatMessage, Mode, Usage } from "../lib/streamChat.ts";
 
 // What the screen shows: a message, plus what we learned about it.
-type UiMessage = ChatMessage & { usage?: Usage; error?: string; stopped?: boolean };
+type UiMessage = ChatMessage & { usage?: Usage; error?: string; stopped?: boolean; dropped?: number };
 
 // Models write **bold** in markdown. Show it as bold, without using innerHTML.
 // While an answer streams, a lone "**" waits for its partner, so hide it until it arrives.
@@ -25,22 +25,27 @@ function withBold(text: string): ReactNode[] {
 
 const tokens = (n: number) => n.toLocaleString("en-IN");
 
-function friendlyError(status: number | null, fallback: string): string {
-  if (status === 402) return "Out of credit, or the key hit its spending limit.";
-  if (status === 429) return "Too many requests right now. Wait a moment and try again.";
-  return fallback;
-}
+const COPY: Record<Mode, { empty: string; placeholder: string }> = {
+  shop: { empty: "Try “something for oily skin under ₹700”", placeholder: "Ask about a product" },
+  triage: {
+    empty: "Paste a customer's message to get its type, urgency, likely issue and a suggested reply",
+    placeholder: "Paste a customer message",
+  },
+};
 
 type Props = { onClose: () => void };
 
 export function Chat({ onClose }: Props) {
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
-  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const [mode, setMode] = useState<Mode>("shop");
+  // Two separate conversations, one per mode, so switching doesn't mix them.
+  const [chats, setChats] = useState<Record<Mode, UiMessage[]>>({ shop: [], triage: [] });
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const messages = chats[mode];
 
   // Load the model list from the API once.
   useEffect(() => {
@@ -58,41 +63,62 @@ export function Chat({ onClose }: Props) {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
-  // Change only the last message (the answer being streamed), using the updater form.
-  function updateLast(change: (m: UiMessage) => UiMessage) {
-    setMessages((prev) => prev.map((m, i) => (i === prev.length - 1 ? change(m) : m)));
+  // Change only the last message of one conversation (the answer being streamed).
+  function updateLast(m: Mode, change: (msg: UiMessage) => UiMessage) {
+    setChats((prev) => ({ ...prev, [m]: prev[m].map((msg, i) => (i === prev[m].length - 1 ? change(msg) : msg)) }));
   }
 
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    const question = input.trim();
-    if (!question || busy || !model) return;
+  async function send(e?: FormEvent) {
+    e?.preventDefault();
+    const text = input.trim();
+    if (!text || busy || !model) return;
+    const m = mode; // remember which conversation this answer belongs to
 
-    // The model remembers nothing: send the whole conversation every time.
-    // Skip failed or empty answers, and send only role and content.
-    const history: ChatMessage[] = [
-      ...messages.filter((m) => !m.error && m.content).map(({ role, content }) => ({ role, content })),
-      { role: "user", content: question },
-    ];
+    // Shop: the model remembers nothing, so send the whole conversation every time.
+    // Triage: each complaint stands alone, so send only the new one.
+    const history: ChatMessage[] =
+      m === "triage"
+        ? [{ role: "user", content: text }]
+        : [
+            ...messages.filter((x) => !x.error && x.content).map(({ role, content }) => ({ role, content })),
+            { role: "user", content: text },
+          ];
 
-    setMessages((prev) => [...prev, { role: "user", content: question }, { role: "assistant", content: "" }]);
+    setChats((prev) => ({ ...prev, [m]: [...prev[m], { role: "user", content: text }, { role: "assistant", content: "" }] }));
     setInput("");
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
 
     try {
-      await streamChat({ model, messages: history }, controller.signal, (event) => {
-        if (event.type === "text") updateLast((m) => ({ ...m, content: m.content + event.text }));
-        else if (event.type === "usage") updateLast((m) => ({ ...m, usage: event.usage }));
-        else if (event.type === "error") updateLast((m) => ({ ...m, error: friendlyError(event.status, event.message) }));
+      await streamChat({ model, mode: m, messages: history }, controller.signal, (event) => {
+        if (event.type === "text") updateLast(m, (x) => ({ ...x, content: x.content + event.text }));
+        else if (event.type === "usage") updateLast(m, (x) => ({ ...x, usage: event.usage }));
+        else if (event.type === "trimmed") updateLast(m, (x) => ({ ...x, dropped: event.dropped }));
+        else if (event.type === "error") updateLast(m, (x) => ({ ...x, error: event.message }));
       });
     } catch (err) {
-      if (controller.signal.aborted) updateLast((m) => ({ ...m, stopped: true }));
-      else updateLast((m) => ({ ...m, error: err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Can't reach the store's API. Is it running?" }));
+      if (controller.signal.aborted) updateLast(m, (x) => ({ ...x, stopped: true }));
+      // fetch throws a TypeError when the connection fails or drops mid-answer.
+      else if (err instanceof TypeError)
+        updateLast(m, (x) => ({
+          ...x,
+          error: x.content
+            ? "The connection dropped. The answer above is incomplete."
+            : "Can't reach the store right now. Check your connection and try again.",
+        }));
+      else updateLast(m, (x) => ({ ...x, error: err instanceof Error ? err.message : "Something went wrong." }));
     } finally {
       setBusy(false);
       abortRef.current = null;
+    }
+  }
+
+  // Enter sends; Shift+Enter starts a new line (handy for pasted complaints).
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      void send();
     }
   }
 
@@ -103,7 +129,14 @@ export function Chat({ onClose }: Props) {
   return (
     <section className="chat" aria-label="Shop assistant">
       <header className="chat-head">
-        <h2>Shop assistant</h2>
+        <div className="modes" role="group" aria-label="Mode">
+          <button type="button" aria-pressed={mode === "shop"} onClick={() => setMode("shop")} disabled={busy}>
+            Shop assistant
+          </button>
+          <button type="button" aria-pressed={mode === "triage"} onClick={() => setMode("triage")} disabled={busy}>
+            Triage
+          </button>
+        </div>
         <label className="model">
           <span className="visually-hidden">Model</span>
           <select value={model} onChange={(e) => setModel(e.target.value)} disabled={busy} title={model}>
@@ -120,10 +153,11 @@ export function Chat({ onClose }: Props) {
       </header>
 
       <div className="messages" aria-live="polite">
-        {messages.length === 0 && <p className="empty">Try “something for oily skin under ₹700”</p>}
+        {messages.length === 0 && <p className="empty">{COPY[mode].empty}</p>}
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
             <p>{m.content ? withBold(m.content) : busy && i === messages.length - 1 ? "…" : ""}</p>
+            {m.dropped ? <p className="label">{m.dropped} older messages left out to fit</p> : null}
             {m.stopped && <p className="label">Stopped</p>}
             {m.error && <p className="label error">{m.error}</p>}
             {m.usage && (
@@ -138,12 +172,14 @@ export function Chat({ onClose }: Props) {
       </div>
 
       <form className="composer" onSubmit={send}>
-        <input
+        <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about a product"
+          onKeyDown={onKeyDown}
+          placeholder={COPY[mode].placeholder}
+          rows={mode === "triage" ? 4 : 1}
           maxLength={4000}
-          aria-label="Your question"
+          aria-label={mode === "triage" ? "Customer message" : "Your question"}
         />
         {busy ? (
           <button type="button" className="stop" onClick={stop}>Stop</button>
