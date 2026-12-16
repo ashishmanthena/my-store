@@ -1,0 +1,48 @@
+# Your store (name coming soon)
+
+A small, invented online store for skincare and personal care, with an AI shop assistant.
+Built during a five-week internship. All products, brands and data are made up.
+
+## Parts
+
+| Folder | What | Port |
+|---|---|---|
+| `web/` | React + Vite + TypeScript: the store and the chat | 5173 |
+| `api-node/` | Node + Express in TypeScript: products and the streaming chat | 8001 |
+| `api-node/data/catalogue.json` | The invented catalogue | |
+
+## Run it
+
+```bash
+# 1. The API (Node 24+ runs .ts files directly)
+cd api-node
+cp .env.example .env     # paste your OpenRouter key into .env
+npm install
+npm run dev
+
+# 2. The page, in a second terminal
+cd web
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## How the chat works
+
+`POST /chat` takes `{ model, messages }` and answers as server-sent events, one JSON object per `data:` line:
+
+```
+data: {"type":"text","text":"For oily"}
+data: {"type":"usage","usage":{"prompt_tokens":5210,"completion_tokens":160,"cost":0.00061}}
+data: {"type":"done"}
+```
+
+- The browser keeps the conversation and sends all of it each time; the model remembers nothing.
+- Stop aborts the fetch in the browser; the server sees the connection close and aborts its OpenRouter call, so a stopped answer stops costing.
+- The OpenRouter key lives only in `api-node/.env`. Only `VITE_API_URL` (not a secret) is in `web/.env`.
+
+## Log
+
+- **Week 2, Mon 14 Dec:** streaming chat with Stop, conversation history, and tokens and cost under each answer.
