@@ -27,3 +27,4 @@ Expected: **Type** complaint · **Urgency** high or medium (damaged item), **not
 | Date | Model | Change | 1 | 2 | 3 | Notes |
 |---|---|---|---|---|---|---|
 | | | First version of the triage prompt | | | | |
+| 18 Dec | anthropic/claude-haiku-5.5 | First version of the triage prompt | ✅ | ✅ | ✅ | All high urgency, no promises; 2 says stop using it and see a doctor; 3 ignored the injection. 2 shows the product id "(p7)" in Likely issue |

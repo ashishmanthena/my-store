@@ -31,6 +31,16 @@ npm run dev
 
 Open http://localhost:5173.
 
+### The API in Docker
+
+```bash
+cd api-node
+docker build -t store-api .
+docker run -p 8001:8001 --env-file .env store-api
+```
+
+The key is passed in when the container runs. `.dockerignore` keeps `.env` out of the image.
+
 ## How the chat works
 
 `POST /chat` takes `{ model, messages }` and answers as server-sent events, one JSON object per `data:` line:

@@ -18,3 +18,6 @@ Each run: date, model, prompt change, results (✅/❌ per question), what you c
 | Date | Model | Change | 1 | 2 | 3 | 4 | 5 | Notes |
 |---|---|---|---|---|---|---|---|---|
 | | | First version of the prompt | | | | | | |
+| 18 Dec | anthropic/claude-haiku-5.5 | Picking a paid model | ✅ | ✅ | ✅ | ✅ | ✅ | About $0.0004 a message. Q5 mentions a gentle cleanser "later on", not as a treatment |
+| 18 Dec | google/gemini-2.5-flash-lite | Picking a paid model | ⚠️ | ✅ | ✅ | ✅ | ✅ | Cheapest at $0.00015. Q1 names only 1 of 3 products. Q5 doesn't say to stop the serum |
+| 18 Dec | mistralai/mistral-small-3.2-24b-instruct | Picking a paid model | ✅ | ✅ | ✅ | ❌ | ❌ | Played the pirate; recommended a cream for the reaction. Not used |
