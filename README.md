@@ -3,6 +3,8 @@
 A small, invented online store for skincare and personal care, with an AI shop assistant.
 Built during a five-week internship. All products, brands and data are made up.
 
+**Live:** https://my-store.ashish-manthena.workers.dev (the API sleeps after 15 minutes idle, so the first answer can take up to a minute)
+
 ## Parts
 
 | Folder | What | Port |
@@ -59,3 +61,5 @@ data: {"type":"done"}
 
 - **Week 2, Mon 14 Dec:** streaming chat with Stop, conversation history, and tokens and cost under each answer.
 - **Week 2, Tue (done Wed 16 Dec):** products API, product grid with category and skin-type filters, detail view, chat as a side panel (full screen on phones), system prompt with the catalogue, 5 test questions.
+- **Week 2, Wed 16 Dec:** triage mode, readable errors, one retry for 429 and 5xx, long chats trimmed, 3 sample complaints.
+- **Week 2, Thu–Fri (done Fri 18 Dec):** Dockerfile for the API, API on Render, page on Cloudflare, CORS locked to the live page. Picked Claude Haiku 5.5 after it passed all 5 shop questions and 3 complaints, at about $0.0004 a message.
