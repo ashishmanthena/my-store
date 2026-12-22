@@ -1,0 +1,16 @@
+# The database, for your laptop. Start it with: docker compose up -d db
+services:
+  db:
+    image: pgvector/pgvector:pg17 # Postgres, plus the vector search that week 4 needs
+    environment:
+      POSTGRES_PASSWORD: dev-only-password # only for this laptop, never for the live database
+      POSTGRES_DB: store
+    ports: ["127.0.0.1:5432:5432"] # reachable from this laptop only
+    volumes: ["pgdata:/var/lib/postgresql/data"] # keeps the data when the container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d store"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  pgdata:
