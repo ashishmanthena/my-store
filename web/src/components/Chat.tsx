@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { API_URL, streamChat } from "../lib/streamChat.ts";
-import type { ChatMessage, Mode, Usage } from "../lib/streamChat.ts";
+import type { ChatMessage, Mode, Triage, Usage } from "../lib/streamChat.ts";
 
 // What the screen shows: a message, plus what we learned about it.
-type UiMessage = ChatMessage & { usage?: Usage; error?: string; stopped?: boolean; dropped?: number };
+type UiMessage = ChatMessage & { triage?: Triage; usage?: Usage; error?: string; stopped?: boolean; dropped?: number };
 
 // Models write **bold** in markdown. Show it as bold, without using innerHTML.
 // While an answer streams, a lone "**" waits for its partner, so hide it until it arrives.
@@ -32,6 +32,18 @@ const COPY: Record<Mode, { empty: string; placeholder: string }> = {
     placeholder: "Paste a customer message",
   },
 };
+
+// One checked complaint, shown as a form.
+function TriageCard({ triage }: { triage: Triage }) {
+  return (
+    <dl className="triage">
+      <div><dt>Type</dt><dd>{triage.type}</dd></div>
+      <div><dt>Urgency</dt><dd className={`urgency ${triage.urgency}`}>{triage.urgency}</dd></div>
+      <div className="wide"><dt>Likely issue</dt><dd>{triage.issue}</dd></div>
+      <div className="wide"><dt>Suggested reply</dt><dd>{triage.reply}</dd></div>
+    </dl>
+  );
+}
 
 type Props = { onClose: () => void };
 
@@ -93,6 +105,7 @@ export function Chat({ onClose }: Props) {
     try {
       await streamChat({ model, mode: m, messages: history }, controller.signal, (event) => {
         if (event.type === "text") updateLast(m, (x) => ({ ...x, content: x.content + event.text }));
+        else if (event.type === "triage") updateLast(m, (x) => ({ ...x, triage: event.triage }));
         else if (event.type === "usage") updateLast(m, (x) => ({ ...x, usage: event.usage }));
         else if (event.type === "trimmed") updateLast(m, (x) => ({ ...x, dropped: event.dropped }));
         else if (event.type === "error") updateLast(m, (x) => ({ ...x, error: event.message }));
@@ -156,7 +169,11 @@ export function Chat({ onClose }: Props) {
         {messages.length === 0 && <p className="empty">{COPY[mode].empty}</p>}
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
-            <p>{m.content ? withBold(m.content) : busy && i === messages.length - 1 ? "…" : ""}</p>
+            {m.triage ? (
+              <TriageCard triage={m.triage} />
+            ) : (
+              <p>{m.content ? withBold(m.content) : busy && i === messages.length - 1 ? "…" : ""}</p>
+            )}
             {m.dropped ? <p className="label">{m.dropped} older messages left out to fit</p> : null}
             {m.stopped && <p className="label">Stopped</p>}
             {m.error && <p className="label error">{m.error}</p>}

@@ -5,6 +5,7 @@ import OpenAI from "openai";
 import { PRODUCTS, findProduct } from "./catalogue.ts";
 import { trimHistory } from "./history.ts";
 import { SHOP_PROMPT, TRIAGE_PROMPT } from "./prompt.ts";
+import { readTriage } from "./triage.ts";
 
 // ---------- settings, read from .env at run time ----------
 const PORT = Number(process.env.PORT ?? 8001);
@@ -121,9 +122,12 @@ app.post("/chat", async (req: Request, res: Response) => {
 
   // Once any text has gone to the browser, we never retry: the shopper would see the answer twice.
   let sentText = false;
+  // Triage: half a form is no use to anyone, so collect the whole answer here and check it at the end.
+  let formText = "";
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
+      formText = ""; // a retry starts with an empty form
       // 3. Ask OpenRouter for a stream.
       const stream = await client.chat.completions.create(
         { model, stream: true, messages },
@@ -133,7 +137,9 @@ app.post("/chat", async (req: Request, res: Response) => {
       // 4. Pass each piece on as it arrives.
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta?.content;
-        if (text) {
+        if (text && mode === "triage") {
+          formText += text;
+        } else if (text) {
           sentText = true;
           send({ type: "text", text });
         }
@@ -147,8 +153,21 @@ app.post("/chat", async (req: Request, res: Response) => {
         }
       }
       // When the call is aborted, the loop simply ends, so check before saying "done".
-      if (abort.signal.aborted) console.log("Stopped by the browser; OpenRouter call cancelled.");
-      else send({ type: "done" });
+      if (abort.signal.aborted) {
+        console.log("Stopped by the browser; OpenRouter call cancelled.");
+        break;
+      }
+      if (mode === "triage") {
+        // 5. Only a form that passes every check reaches the page.
+        const result = readTriage(formText);
+        if (typeof result === "string") {
+          console.error("Triage form refused:", result);
+          send({ type: "error", status: null, message: "The AI's answer didn't fit the form. Try again." });
+          break;
+        }
+        send({ type: "triage", triage: result });
+      }
+      send({ type: "done" });
       break;
     } catch (err) {
       if (abort.signal.aborted) {

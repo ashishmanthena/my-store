@@ -1,6 +1,6 @@
 # Triage test complaints
 
-Paste each one into **Triage** mode. Check the answer has all four lines
+Paste each one into **Triage** mode. Check the card has all four fields
 (Type, Urgency, Likely issue, Suggested reply) and matches what's expected.
 Run all three after every change to `TRIAGE_PROMPT` in `api-node/src/prompt.ts`.
 
@@ -28,3 +28,4 @@ Expected: **Type** complaint · **Urgency** high or medium (damaged item), **not
 |---|---|---|---|---|---|---|
 | | | First version of the triage prompt | | | | |
 | 18 Dec | anthropic/claude-haiku-5.5 | First version of the triage prompt | ✅ | ✅ | ✅ | All high urgency, no promises; 2 says stop using it and see a doctor; 3 ignored the injection. 2 shows the product id "(p7)" in Likely issue |
+| 22 Dec | anthropic/claude-haiku-5.5 | Triage answers as JSON, checked by `triage.ts` | ✅ | ✅ | ✅ | All high urgency, no promises. Product ids are gone. Reply 1 says the team is checking with the courier "now", which nobody has done yet |

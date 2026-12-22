@@ -8,8 +8,12 @@ export type Usage = { prompt_tokens: number; completion_tokens: number; cost: nu
 
 export type Mode = "shop" | "triage";
 
+// The checked form from the API (see api-node/src/triage.ts).
+export type Triage = { type: string; urgency: string; issue: string; reply: string };
+
 export type ChatEvent =
   | { type: "text"; text: string }
+  | { type: "triage"; triage: Triage }
   | { type: "usage"; usage: Usage }
   | { type: "trimmed"; dropped: number }
   | { type: "error"; status: number | null; message: string }

@@ -104,6 +104,15 @@
 .msg strong { font-weight: 500; }
 .msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
 .msg.assistant { align-self: flex-start; background: var(--raised); }
+/* Triage: the checked form, set like the product facts. */
+.triage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 4px 0 8px; }
+.triage .wide { grid-column: 1 / -1; }
+.triage dt { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--muted); }
+.triage dd { margin: 0; overflow-wrap: anywhere; }
+.triage dd:not(.wide dd) { font-weight: 500; }
+.triage dd:not(.wide dd)::first-letter { text-transform: uppercase; }
+.urgency.high { color: var(--bad); }
+.urgency.medium { color: var(--warn); }
 .msg .label { margin-top: 4px; }
 .msg .label.error { color: var(--bad); }
 .composer { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
