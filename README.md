@@ -33,6 +33,16 @@ npm run dev
 
 Open http://localhost:5173.
 
+### The database
+
+Postgres runs in Docker, so Docker Desktop must be open. `DATABASE_URL` in `api-node/.env` says where it is.
+
+```bash
+docker compose up -d db                                                  # start it
+docker compose exec -T db psql -U postgres -d store < db/schema.sql      # create the tables
+cd api-node && npm run seed                                              # add the catalogue and 10 made-up orders
+```
+
 ### The API in Docker
 
 ```bash
